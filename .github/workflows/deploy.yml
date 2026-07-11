@@ -1,0 +1,57 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The clone is a pre-built static Nuxt SPA in public/. GitHub Pages serves
+      # this project repo under /web-animation2, so every root-absolute asset path
+      # baked into the build must be prefixed. Inter-chunk imports are relative
+      # (they resolve fine), so only these need rewriting:
+      - name: Prefix paths for the /web-animation2 subpath
+        run: |
+          BP=/web-animation2
+          rm -rf _site && cp -r public _site
+          # index.html: all /_nuxt/ refs (script src, link href, importmap, url(),
+          # config baseURL) — then revert buildAssetsDir (Nuxt joins it with baseURL,
+          # so prefixing it too would double up).
+          sed -i \
+            -e "s#/_nuxt/#$BP/_nuxt/#g" \
+            -e 's#baseURL:"/"#baseURL:"'"$BP"'/"#g' \
+            -e "s#buildAssetsDir:\"$BP/_nuxt/\"#buildAssetsDir:\"/_nuxt/\"#g" \
+            _site/index.html
+          # JS chunks: the hardcoded absolute Rive/Lottie asset fetches.
+          find _site/_nuxt -name '*.js' -print0 | xargs -0 sed -i \
+            -e "s#\"/rive/#\"$BP/rive/#g" \
+            -e "s#\"/lottie/#\"$BP/lottie/#g"
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
