@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Faithful 1:1 clone of shelby.xyz (Nuxt 3 + Vue + Prismic) served as a static reproduction of the real build output",
+  "description": "Faithful 1:1 clone of the CURRENT shelby.xyz (Nuxt 3 + Vue + Prismic), captured live via headless browser past the Vercel checkpoint",
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs"
