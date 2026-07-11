@@ -1,0 +1,5 @@
+/node_modules
+*.log
+.DS_Store
+# Agent/editor config lives at the workspace root, not in the project.
+/.claude
